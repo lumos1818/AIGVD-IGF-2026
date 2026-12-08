@@ -22,17 +22,4 @@ picker.value=lang;picker.setAttribute('aria-label',l[1]);
 picker.addEventListener('change',()=>location.assign(switchLink(picker.value)));
 if(!alternate) return;
 document.documentElement.lang=l[16];
-for(const [i,key] of translateNav.entries()){
- const link=document.querySelector('.nav [data-nav="'+key+'"]'); if(link) link.textContent=l[i+2];
-}
-const panel=document.querySelector('#localeSummary');
-panel.dir=lang==='ar'?'rtl':'ltr';panel.hidden=false;
-document.querySelectorAll('main > section:not(#localeSummary)').forEach(x=>x.lang='en');
-const add=(tag,str,href)=>{
- const el=document.createElement(tag);el.textContent=str;if(href)el.href=href;panel.append(el);return el;
-};
-add('h2',l[7]); add('p',l[8]);
-const topics=[['hub',l[9]],['jiang',l[10]],['evidence',l[11]],['ov',l[12]],['data',l[13]],['governance',l[14]]];
-for(const [anchor,label] of topics){const row=add('p','');const a=document.createElement('a');a.href='#'+anchor;a.textContent=label;row.append(a);}
-add('p',l[15]); for(const code of ['en','zh']){const a=add('a',locales[code][0],switchLink(code));a.lang=locales[code][16];a.style.marginInlineEnd='1rem';}
 })();
