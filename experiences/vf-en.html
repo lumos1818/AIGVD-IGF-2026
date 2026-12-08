@@ -150,7 +150,7 @@ footer{justify-content:center;text-align:center;}
 @media (max-width:1200px){header.hero .top-actions{position:static;grid-row:1;justify-self:end;}}
 
 </style>
-<style>body,button,input,select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Segoe UI","Microsoft YaHei UI",Arial,sans-serif}.app{grid-template-columns:260px minmax(0,1fr) 310px}.canvas-wrap{min-width:0}.world{min-width:1700px;min-height:980px}@media(max-width:1200px){.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;height:auto;min-height:100vh}.hero,.canvas-wrap,footer{grid-column:1/-1}.canvas-wrap{grid-row:2;min-height:680px}.sidebar{grid-row:3}.inspector{grid-row:3;grid-column:2}.world{min-width:1700px;min-height:980px}}@media(max-width:650px){.app{display:flex;flex-direction:column;padding:9px;gap:10px}.canvas-wrap{min-height:480px;order:1}.sidebar{order:2}.inspector{order:3}footer{order:4}.hero{padding:14px!important}h1{font-size:24px}.top-actions{position:static}.hero-left{width:100%}.canvas-top{align-items:flex-start;flex-wrap:wrap}.canvas-desc{font-size:12px}.metric{min-width:0;padding:8px}.m-label{font-size:10px!important}.info-grid{gap:5px}.world{min-width:1700px;min-height:980px}}</style><script>if(new URLSearchParams(location.search).get("embedded")==="1")document.documentElement.classList.add("igf-embedded");</script><style>.igf-embedded #langToggle{display:none}</style></head>
+<style>body,button,input,select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Segoe UI","Microsoft YaHei UI",Arial,sans-serif}.app{grid-template-columns:260px minmax(0,1fr) 310px}.canvas-wrap{min-width:0}.world{min-width:1700px;min-height:980px}@media(max-width:1200px){.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;height:auto;min-height:100vh}.hero,.canvas-wrap,footer{grid-column:1/-1}.canvas-wrap{grid-row:2;min-height:680px}.sidebar{grid-row:3}.inspector{grid-row:3;grid-column:2}.world{min-width:1700px;min-height:980px}}@media(max-width:650px){.app{display:flex;flex-direction:column;padding:9px;gap:10px}.canvas-wrap{min-height:480px;order:1}.sidebar{order:2}.inspector{order:3}footer{order:4}.hero{padding:14px!important}h1{font-size:24px}.top-actions{position:static}.hero-left{width:100%}.canvas-top{align-items:flex-start;flex-wrap:wrap}.canvas-desc{font-size:12px}.metric{min-width:0;padding:8px}.m-label{font-size:10px!important}.info-grid{gap:5px}.world{min-width:1700px;min-height:980px}}</style><script>if(new URLSearchParams(location.search).get("embedded")==="1")document.documentElement.classList.add("igf-embedded");</script><style>.igf-embedded #langToggle{display:none}</style><style>html[lang=ar] :is(.name,.meta,.evidence-item,li,.modal td,.modal th){direction:rtl;text-align:start}</style></head>
 <body>
 <div class="app">
   <header class="hero card">
@@ -286,7 +286,7 @@ footer{justify-content:center;text-align:center;}
   </div>
 </div>
 
-<script>
+<script src="../locales/vf.js"></script><script>
 const T={
   zh:{
     kicker:'AIGVD / VALUE FORMATION MAP',
@@ -353,19 +353,21 @@ const matrix=[
   {source:'Audit reports / public incidents',type:'Civil Society',stage:'Monitoring / Rules',use:{zh:'用于研究系统运行后的外部争议、损害与纠错机制。',en:'Used to examine external contestation, harms and corrective mechanisms after deployment.'}}
 ];
 const vfStorage={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const state={lang:'en',theme:vfStorage.get('vfmap-theme')||'dark',selected:'data',stage:'all',source:'all',query:'',zoom:1,panX:0,panY:0,paused:false};
+const vfLocale=(new URLSearchParams(location.search).get('lang')||'en');
+const state={lang:['en','zh','fr','es','ru','ar'].includes(vfLocale)?vfLocale:'en',theme:vfStorage.get('vfmap-theme')||'dark',selected:'data',stage:'all',source:'all',query:'',zoom:1,panX:0,panY:0,paused:false};
 const $=id=>document.getElementById(id);
-function text(v){return typeof v==='string'?v:v?.[state.lang]??''}
-function tr(k){return T[state.lang][k]||k}
+function local(v){const k=String(v??'').trim().replace(/\s+/g,' ');return (typeof VF_LOCALES==='undefined'?null:VF_LOCALES[state.lang])?.[k]??v;}
+function text(v){return local(typeof v==='string'?v:(v?.[state.lang]??v?.en??v?.zh??''));}
+function tr(k){return local((T[state.lang]||T.en)[k]||k)}
 function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function setupOptions(){
   const sf=$('stageFilter');sf.innerHTML=`<option value="all">${tr('allStages')}</option>`+nodes.filter(n=>n.kind==='stage').map(n=>`<option value="${n.id}">${esc(text(n.name))}</option>`).join('');sf.value=state.stage;
   const sourceTypes=['Academic','Government','Standards','Corporate','Civil Society','Output'];
-  const tf=$('sourceFilter');tf.innerHTML=`<option value="all">${tr('allSources')}</option>`+sourceTypes.map(s=>`<option value="${s}">${esc(s)}</option>`).join('');tf.value=state.source;
+  const tf=$('sourceFilter');tf.innerHTML=`<option value="all">${tr('allSources')}</option>`+sourceTypes.map(s=>`<option value="${s}">${esc(local(s))}</option>`).join('');tf.value=state.source;
   $('searchInput').placeholder=tr('placeholder');
 }
-function applyStaticText(){document.documentElement.lang=state.lang==='zh'?'zh-CN':'en';
-  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(T[state.lang][k])el.textContent=T[state.lang][k]});
+function applyStaticText(){document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if((T[state.lang]||T.en)[k])el.textContent=tr(k)});
   $('langToggle').textContent=state.lang==='zh'?'EN':'中文';
   $('themeToggle').textContent=state.theme==='dark'?tr('themeLight'):tr('themeDark');
   $('detailType').textContent='';
@@ -374,7 +376,7 @@ function nodeTypeLabel(kind){return tr(kind==='stage'?'typeStage':kind==='input'
 function visibleNode(n){
   const byStage=state.stage==='all' || n.id===state.stage || (n.kind!=='stage' && (!n.links || n.links.includes(state.stage)));
   const bySource=state.source==='all' || n.kind==='stage' || n.sourceType===state.source;
-  const hay=(text(n.name)+' '+text(n.summary)+' '+(n.tags||[]).join(' ')).toLowerCase();
+  const hay=[text(n.name),text(n.summary),n.name?.en,n.summary?.en,n.name?.zh,...(n.tags||[]).flatMap(t=>[t,local(t)])].join(' ').toLowerCase();
   const byQuery=!state.query || hay.includes(state.query.toLowerCase());
   return byStage && bySource && byQuery;
 }
@@ -433,7 +435,7 @@ function renderNodes(){
       <div class="idx">${esc(n.idx)}</div>
       <div class="name">${esc(text(n.name))}</div>
       <div class="meta">${esc(text(n.summary))}</div>
-      <div class="tags">${(n.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <div class="tags">${(n.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(local(t))}</span>`).join('')}</div>
     </button>`;
   }).join('');
   document.querySelectorAll('.node').forEach(b=>b.onclick=()=>{state.selected=b.dataset.id;render();});
@@ -443,9 +445,9 @@ function renderDetails(){
   $('detailTitle').textContent=text(n.name);
   $('detailType').textContent=nodeTypeLabel(n.kind);
   $('detailSummary').textContent=text(n.summary);
-  $('detailQuestions').innerHTML=(n.questions||[]).map(q=>`<li>${esc(typeof q==='string'?q:text(q))}</li>`).join('')||`<li class="muted">—</li>`;
-  $('detailActors').innerHTML=(n.actors||[]).map(a=>`<span class="tag">${esc(a)}</span>`).join('')||`<span class="tag muted">—</span>`;
-  $('detailEvidence').innerHTML=(n.evidence||[]).map(e=>`<div class="evidence-item"><b>${esc(e.title)}</b><div class="small muted">${esc(typeof e.desc==='string'?e.desc:text(e.desc))}</div></div>`).join('')||`<div class="small muted">—</div>`;
+  $('detailQuestions').innerHTML=(n.questions||[]).map(q=>`<li>${esc(text(q))}</li>`).join('')||`<li class="muted">—</li>`;
+  $('detailActors').innerHTML=(n.actors||[]).map(a=>`<span class="tag">${esc(local(a))}</span>`).join('')||`<span class="tag muted">—</span>`;
+  $('detailEvidence').innerHTML=(n.evidence||[]).map(e=>`<div class="evidence-item"><b>${esc(local(e.title))}</b><div class="small muted">${esc(text(e.desc))}</div></div>`).join('')||`<div class="small muted">—</div>`;
   $('detailConnections').innerHTML=(n.links||[]).map(id=>{const c=nodes.find(x=>x.id===id); return c?`<span class="tag">${esc(text(c.name))}</span>`:'';}).join('')||`<span class="tag muted">—</span>`;
 }
 function updateZoomLabel(){$('zoomLabel').textContent=Math.round(state.zoom*100)+'%'}
@@ -463,7 +465,8 @@ function bind(){
   $('fitBtn').onclick=fitToScreen; $('resetBtn').onclick=resetView;
   $('minusBtn').onclick=()=>{state.zoom=Math.max(.18,state.zoom-.08);applyTransform()};
   $('plusBtn').onclick=()=>{state.zoom=Math.min(1.6,state.zoom+.08);applyTransform()};
-  $('matrixBtn').onclick=()=>{$('modalBg').style.display='flex'}; $('closeModal').onclick=()=>{$('modalBg').style.display='none'}; $('modalBg').onclick=e=>{if(e.target.id==='modalBg')$('modalBg').style.display='none'};
+  $('matrixBtn').onclick=()=>{$('modalBg').style.display='flex';if(parent!==window)parent.postMessage({type:'aigvd-vf-matrix'},'*')}; $('closeModal').onclick=()=>{$('modalBg').style.display='none'}; $('modalBg').onclick=e=>{if(e.target.id==='modalBg')$('modalBg').style.display='none'};
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modalBg').style.display==='flex')$('closeModal').click()});
   const vp=$('viewport'); let dragging=false,sx=0,sy=0,startX=0,startY=0;
   vp.addEventListener('mousedown',e=>{dragging=true;vp.classList.add('dragging');sx=e.clientX;sy=e.clientY;startX=state.panX;startY=state.panY;});
   window.addEventListener('mousemove',e=>{if(!dragging)return;state.panX=startX+(e.clientX-sx);state.panY=startY+(e.clientY-sy);applyTransform()});
@@ -472,7 +475,7 @@ function bind(){
   window.addEventListener('resize',()=>setTimeout(fitToScreen,60));
 }
 function renderMatrix(){
-  $('matrixTable').innerHTML=`<thead><tr><th>${tr('rowSource')}</th><th>${tr('rowType')}</th><th>${tr('rowStage')}</th><th>${tr('rowUse')}</th></tr></thead><tbody>`+matrix.map(r=>`<tr><td>${esc(r.source)}</td><td>${esc(r.type)}</td><td>${esc(r.stage)}</td><td>${esc(text(r.use))}</td></tr>`).join('')+'</tbody>';
+  $('matrixTable').innerHTML=`<thead><tr><th>${tr('rowSource')}</th><th>${tr('rowType')}</th><th>${tr('rowStage')}</th><th>${tr('rowUse')}</th></tr></thead><tbody>`+matrix.map(r=>`<tr><td>${esc(local(r.source))}</td><td>${esc(local(r.type))}</td><td>${esc(local(r.stage))}</td><td>${esc(text(r.use))}</td></tr>`).join('')+'</tbody>';
 }
 renderMatrix();bind();render();fitToScreen();
 window.addEventListener('message',e=>{if(e.source!==parent)return;if(e.data?.type==='aigvd-vf-hidden'){$('edges').pauseAnimations?.();document.body.classList.add('paused')}else if(e.data?.type==='aigvd-vf-visible'){render();fitToScreen()}});

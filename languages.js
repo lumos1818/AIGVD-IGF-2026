@@ -5,6 +5,14 @@ const languageKey='aigvd-igf-language';
 const base=location.pathname.endsWith('/zh.html')?'zh':'en';
 const lang=Object.hasOwn(locales,param)?param:base;
 const l=locales[lang], picker=document.querySelector('#siteLang');
+const vfFrame=document.getElementById('vfFrame');
+window.addEventListener('message',event=>{
+ if(event.source!==vfFrame?.contentWindow||event.data?.type!=='aigvd-vf-matrix'||vfFrame.closest('section')?.hidden)return;
+ const header=document.querySelector('header.top');
+ const margin=Math.max(0,header?.getBoundingClientRect().bottom||0)+12;
+ const y=vfFrame.getBoundingClientRect().top-margin;
+ if(Math.abs(y)>8)window.scrollBy({top:y,behavior:'instant'});
+});
 const alternate=lang!=='en'&&lang!=='zh';
 const translateNav=['intro','hub','jiang','institute','team'];
 const switchLink = target => {
