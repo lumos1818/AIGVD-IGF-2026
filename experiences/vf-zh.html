@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIGVD · VF-Map</title>
+<style>
+:root{
+  --bg:#0f1419;
+  --bg-soft:#151c23;
+  --panel:#18212aee;
+  --panel-2:#202b35ee;
+  --text:#e9eff5;
+  --muted:#9eb0c2;
+  --line:#3b4a58;
+  --grid:rgba(162,186,208,.08);
+  --accent:#62b8ff;
+  --accent-2:#87e5ff;
+  --accent-3:#9ec7ff;
+  --glow:rgba(98,184,255,.23);
+  --node-stage:#243647;
+  --node-input:#23322f;
+  --node-output:#352c47;
+  --node-soft:#202933;
+  --badge:#26323f;
+  --shadow:0 14px 40px rgba(0,0,0,.28);
+}
+body.light{
+  --bg:#f3f6f9;
+  --bg-soft:#ffffff;
+  --panel:#ffffffeb;
+  --panel-2:#f7fbffef;
+  --text:#15202b;
+  --muted:#5f7184;
+  --line:#c4d2df;
+  --grid:rgba(64,97,128,.09);
+  --accent:#2f7cc4;
+  --accent-2:#3ab7d6;
+  --accent-3:#6078c9;
+  --glow:rgba(47,124,196,.16);
+  --node-stage:#edf4fb;
+  --node-input:#eef8f4;
+  --node-output:#f4f0fb;
+  --node-soft:#f6f9fc;
+  --badge:#edf3f8;
+  --shadow:0 14px 42px rgba(23,58,90,.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(circle at top left, rgba(98,184,255,.08), transparent 32%), radial-gradient(circle at 80% 10%, rgba(135,229,255,.06), transparent 20%), var(--bg);color:var(--text);overflow:hidden}
+button,input,select{font:inherit}
+.app{display:grid;grid-template-columns:300px minmax(760px,1fr) 360px;grid-template-rows:auto 1fr auto;height:100vh;gap:14px;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+header.hero{grid-column:1 / -1;padding:20px 22px;display:flex;justify-content:space-between;gap:18px;align-items:flex-start;background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01)), var(--panel)}
+.hero-left{max-width:900px}
+.kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-2);margin-bottom:10px}
+h1{margin:0;font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-.03em}
+.subtitle{margin:12px 0 0;color:var(--muted);line-height:1.62;font-size:14px;max-width:920px}
+.top-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.toggle{border:1px solid var(--line);background:var(--bg-soft);color:var(--text);padding:10px 12px;border-radius:999px;cursor:pointer;transition:.2s ease}
+.toggle:hover{transform:translateY(-1px);border-color:var(--accent)}
+.sidebar,.inspector{padding:16px;overflow:auto}
+.sidebar h3,.inspector h3{margin:4px 0 10px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.section{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.field{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.field label{font-size:12px;color:var(--muted)}
+.input, select{background:var(--bg-soft);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:12px;outline:none}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--bg-soft);color:var(--text);padding:10px 12px;border-radius:12px;cursor:pointer;transition:.2s ease}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, var(--bg-soft)), var(--bg-soft));border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
+.canvas-wrap{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.canvas-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);gap:10px;background:linear-gradient(180deg, rgba(255,255,255,.02), transparent)}
+.canvas-title{margin:0;font-size:20px}
+.canvas-desc{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.5;max-width:650px}
+.viewport{position:relative;flex:1;overflow:hidden;background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);background-size:22px 22px;cursor:grab}
+.viewport.dragging{cursor:grabbing}
+.world{position:absolute;inset:0;transform-origin:0 0;min-width:1700px;min-height:980px}
+svg#edges{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.layer-label{position:absolute;padding:6px 10px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase;backdrop-filter:blur(8px)}
+.node{position:absolute;width:220px;min-height:90px;padding:14px;border-radius:16px;border:1px solid var(--line);color:var(--text);background:var(--node-soft);box-shadow:0 12px 28px rgba(0,0,0,.12);cursor:pointer;transition:.18s ease;display:flex;flex-direction:column;gap:7px;text-align:left}
+.node:hover{transform:translateY(-2px);border-color:var(--accent)}
+.node.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent), 0 12px 32px var(--glow)}
+.node.dim{opacity:.32;filter:saturate(.65)}
+.node.stage{background:linear-gradient(180deg, color-mix(in srgb, var(--node-stage) 92%, transparent), color-mix(in srgb, var(--node-stage) 84%, transparent))}
+.node.input{background:linear-gradient(180deg, color-mix(in srgb, var(--node-input) 94%, transparent), color-mix(in srgb, var(--node-input) 88%, transparent));width:190px;min-height:76px}
+.node.output{background:linear-gradient(180deg, color-mix(in srgb, var(--node-output) 94%, transparent), color-mix(in srgb, var(--node-output) 88%, transparent));width:230px}
+.node .idx{font:600 12px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.16em;color:var(--accent-2);text-transform:uppercase}
+.node .name{font-size:17px;font-weight:700;line-height:1.25}
+.node .meta{font-size:12px;color:var(--muted);line-height:1.45}
+.node .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.tag{display:inline-flex;align-items:center;padding:5px 8px;border-radius:999px;background:var(--badge);border:1px solid var(--line);font-size:11px;color:var(--muted)}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.metric{padding:10px 12px;border-radius:14px;background:var(--bg-soft);border:1px solid var(--line);min-width:88px}
+.metric .m-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.11em}
+.metric .m-value{font-size:21px;font-weight:700;margin-top:4px}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.legend .tag::before{content:"";width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--accent)}
+.legend .tag.in::before{background:#57d1a5}
+.legend .tag.stage::before{background:var(--accent)}
+.legend .tag.out::before{background:#b18cff}
+.details-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.details-title h2{margin:0;font-size:26px;line-height:1.15}
+.muted{color:var(--muted)}
+.small{font-size:12px;line-height:1.55}
+.bullets{display:grid;gap:8px;padding-left:18px;margin:8px 0}
+.bullets li{line-height:1.5}
+.evidence-list{display:grid;gap:10px;margin-top:10px}
+.evidence-item{padding:12px;border-radius:14px;background:var(--bg-soft);border:1px solid var(--line)}
+.evidence-item b{display:block;margin-bottom:5px}
+.stage-mini{display:grid;gap:8px;margin-top:8px}
+.stage-mini button{all:unset;display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg-soft);cursor:pointer}
+.stage-mini button.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.canvas-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zoom-pill{padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg-soft);min-width:66px;text-align:center;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+footer{grid-column:1 / -1;padding:10px 18px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:14px;align-items:center}
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,14,18,.48);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+body.light .modal-backdrop{background:rgba(38,58,76,.24)}
+.modal{width:min(1100px,92vw);max-height:84vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px}
+.table{width:100%;border-collapse:collapse;margin-top:12px}
+.table th,.table td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;font-size:13px;line-height:1.45}
+.table th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.edge-main{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.edge-feedback{fill:none;stroke:var(--accent-2);stroke-width:1.8;stroke-dasharray:8 8;stroke-linecap:round;opacity:.72}
+.edge-input{fill:none;stroke:#57d1a5;stroke-width:1.6;stroke-dasharray:7 7;opacity:.76}
+.edge-output{fill:none;stroke:#b18cff;stroke-width:1.8;opacity:.75}
+.edge-dim{opacity:.18 !important}
+.flow-anim{animation:dashFlow 12s linear infinite}
+.flow-anim.fast{animation-duration:8s}
+.flow-anim.slow{animation-duration:16s}
+body.paused .flow-anim{animation-play-state:paused}
+@keyframes dashFlow{to{stroke-dashoffset:-800}}
+.floating-note{position:absolute;padding:8px 10px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font-size:12px;color:var(--muted);max-width:200px;line-height:1.45}
+.pulse{position:absolute;border-radius:50%;background:radial-gradient(circle, color-mix(in srgb, var(--accent) 46%, white 18%), transparent 65%);filter:blur(2px);opacity:.4;pointer-events:none;animation:pulseMove 5.4s ease-in-out infinite}
+.pulse.p2{left:78%;top:16%;width:200px;height:200px;animation-duration:7.8s}
+.pulse.p1{left:6%;top:68%;width:160px;height:160px}
+@keyframes pulseMove{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.06)}}
+@media (max-width:1400px){.app{grid-template-columns:280px 1fr 330px}.node{width:206px}.node.input{width:180px}}
+@media (max-width:1200px){body{overflow:auto}.app{display:flex;flex-direction:column;height:auto;min-height:100vh}.canvas-wrap{min-height:800px}.world{min-width:1540px;min-height:960px}}
+
+/* Center the public-facing heading and footer; preserve the map and node layout. */
+header.hero{position:relative;display:grid;grid-template-columns:1fr;justify-items:center;align-items:start;padding:20px 22px;}
+.hero-left{width:min(900px,100%);max-width:900px;text-align:center;}
+.hero-left .subtitle{margin:12px auto 0;}
+.top-actions{position:absolute;right:22px;top:20px;}
+footer{justify-content:center;text-align:center;}
+@media (min-width:1201px){header.hero .hero-left{width:min(900px,calc(100% - 340px));}}
+@media (max-width:1200px){header.hero .top-actions{position:static;grid-row:1;justify-self:end;}}
+
+</style>
+<style>body,button,input,select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Segoe UI","Microsoft YaHei UI",Arial,sans-serif}.app{grid-template-columns:260px minmax(0,1fr) 310px}.canvas-wrap{min-width:0}.world{min-width:1700px;min-height:980px}@media(max-width:1200px){.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;height:auto;min-height:100vh}.hero,.canvas-wrap,footer{grid-column:1/-1}.canvas-wrap{grid-row:2;min-height:680px}.sidebar{grid-row:3}.inspector{grid-row:3;grid-column:2}.world{min-width:1700px;min-height:980px}}@media(max-width:650px){.app{display:flex;flex-direction:column;padding:9px;gap:10px}.canvas-wrap{min-height:480px;order:1}.sidebar{order:2}.inspector{order:3}footer{order:4}.hero{padding:14px!important}h1{font-size:24px}.top-actions{position:static}.hero-left{width:100%}.canvas-top{align-items:flex-start;flex-wrap:wrap}.canvas-desc{font-size:12px}.metric{min-width:0;padding:8px}.m-label{font-size:10px!important}.info-grid{gap:5px}.world{min-width:1700px;min-height:980px}}</style></head>
+<body>
+<div class="app">
+  <header class="hero card">
+    <div class="hero-left">
+      <div class="kicker" data-i18n="kicker">AIGVD / VALUE FORMATION MAP</div>
+      <h1 data-i18n="title">AI 价值形成生命周期地图</h1>
+      <p class="subtitle" data-i18n="subtitle">AI 系统所带的价值，并不是在某一个节点上确定的。这个页面以生命周期为主线，展示价值相关判断可能出现的位置、相关主体进入的时点，以及相关研究证据之间的联系。</p>
+      <div class="info-grid">
+        <div class="metric"><div class="m-label" data-i18n="m1l">Lifecycle stages</div><div class="m-value">8</div></div>
+        <div class="metric"><div class="m-label" data-i18n="m2l">Input streams</div><div class="m-value">5</div></div>
+        <div class="metric"><div class="m-label" data-i18n="m3l">Feedback loops</div><div class="m-value">4</div></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="toggle" id="langToggle">EN</button>
+      <button class="toggle" id="themeToggle">☼ Light</button>
+    </div>
+  </header>
+
+  <aside class="sidebar card">
+    <div class="section">
+      <h3 data-i18n="filters">Filters</h3>
+      <div class="field">
+        <label data-i18n="focusStage">聚焦阶段</label>
+        <select id="stageFilter"></select>
+      </div>
+      <div class="field">
+        <label data-i18n="sourceType">外部来源类型</label>
+        <select id="sourceFilter"></select>
+      </div>
+      <div class="field">
+        <label data-i18n="searchLabel">搜索</label>
+        <input id="searchInput" class="input" type="search" placeholder="Data / Safety / audit" />
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="animBtn" data-i18n="animPause">Ⅱ 动画</button>
+        <button class="btn" id="fitBtn" data-i18n="fit">适应画布</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="matrixBtn" data-i18n="matrix">证据矩阵</button>
+        <button class="btn" id="resetBtn" data-i18n="reset">重置</button>
+      </div>
+    </div>
+    <div class="section">
+      <h3 data-i18n="legend">Legend</h3>
+      <div class="legend">
+        <span class="tag stage" data-i18n="legendStage">Lifecycle node</span>
+        <span class="tag in" data-i18n="legendInput">Evidence / input</span>
+        <span class="tag out" data-i18n="legendOutput">Research output</span>
+      </div>
+      <p class="small muted" data-i18n="legendDesc">实线表示主流程；虚线表示外部输入与反馈回路；流动效果展示各路径的方向。</p>
+    </div>
+    <div class="section">
+      <h3 data-i18n="quickStages">Lifecycle overview</h3>
+      <div class="stage-mini" id="stageMini"></div>
+    </div>
+    <div class="section">
+      <h3 data-i18n="noteTitle">Note</h3>
+      <p class="small muted" data-i18n="noteBody">通过生命周期各阶段探索价值相关判断、治理问题及相关证据来源。</p>
+    </div>
+  </aside>
+
+  <section class="canvas-wrap card">
+    <div class="canvas-top">
+      <div>
+        <h2 class="canvas-title" data-i18n="canvasTitle">Lifecycle Map</h2>
+        <p class="canvas-desc" data-i18n="canvasDesc">点击任一节点可查看更详细说明。可拖动画布、滚轮缩放。节点之间的箭头和流动粒子强调顺序、回流及持续监测关系。</p>
+      </div>
+      <div class="canvas-actions">
+        <button class="btn" id="minusBtn">−</button>
+        <div class="zoom-pill" id="zoomLabel">100%</div>
+        <button class="btn" id="plusBtn">+</button>
+      </div>
+    </div>
+    <div class="viewport" id="viewport">
+      <div class="world" id="world">
+        <div class="pulse p1"></div><div class="pulse p2"></div>
+        <svg id="edges" aria-hidden="true"></svg>
+        <div class="layer-label" style="left:620px;top:80px" data-i18n="mainFlow">Main lifecycle</div>
+        <div class="layer-label" style="left:180px;top:84px" data-i18n="inputsLabel">Evidence & external inputs</div>
+        <div class="layer-label" style="left:1360px;top:92px" data-i18n="outputsLabel">Visible research outputs</div>
+        <div class="floating-note" style="left:1080px;top:792px" data-i18n="feedbackNote">部署后的争议、使用反馈、审计与事件会重新影响规则、安全与后续更新。</div>
+        <div class="floating-note" style="left:210px;top:728px" data-i18n="scopeNote">研究资料涵盖学术文献、政策法规、标准框架、企业文件及公共反馈。</div>
+        <div id="nodes"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="inspector card">
+    <div class="details-title">
+      <div>
+        <div class="kicker" style="margin-bottom:8px" data-i18n="inspector">Node inspector</div>
+        <h2 id="detailTitle">Data / 数据</h2>
+      </div>
+      <span class="tag" id="detailType">Lifecycle Stage</span>
+    </div>
+    <p class="muted" id="detailSummary"></p>
+
+    <div class="section">
+      <h3 data-i18n="whyItMatters">Why it matters</h3>
+      <ul class="bullets" id="detailQuestions"></ul>
+    </div>
+    <div class="section">
+      <h3 data-i18n="actors">Typical actors</h3>
+      <div class="badges" id="detailActors"></div>
+    </div>
+    <div class="section">
+      <h3 data-i18n="signals">Visible signals / evidence</h3>
+      <div class="evidence-list" id="detailEvidence"></div>
+    </div>
+    <div class="section">
+      <h3 data-i18n="connected">Connected stages</h3>
+      <div class="badges" id="detailConnections"></div>
+    </div>
+  </aside>
+
+  <footer>
+    <span data-i18n="footerRight">AIGVD / VF-Map</span>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="modalBg">
+  <div class="modal">
+    <div class="details-title">
+      <div>
+        <div class="kicker" data-i18n="matrixKicker">Evidence snapshot</div>
+        <h2 data-i18n="matrixTitle">Lifecycle evidence matrix</h2>
+      </div>
+      <button class="btn" id="closeModal" data-i18n="close">Close</button>
+    </div>
+    <p class="muted" data-i18n="matrixDesc">下表列出公开参考资料、拟分析的生命周期阶段及其研究用途。</p>
+    <table class="table" id="matrixTable"></table>
+  </div>
+</div>
+
+<script>
+const T={
+  zh:{
+    kicker:'AIGVD / VALUE FORMATION MAP',
+    title:'AI 价值形成生命周期地图',
+    subtitle:'AI 系统所带的价值，并不是在某一个节点上确定的。这个页面以生命周期为主线，展示价值相关判断可能出现的位置、相关主体进入的时点，以及相关研究证据之间的联系。',
+    m1l:'生命周期阶段',m2l:'外部输入流',m3l:'反馈回路',
+    filters:'筛选',focusStage:'聚焦阶段',sourceType:'外部来源类型',searchLabel:'搜索',animPause:'Ⅱ 动画',animPlay:'▶ 动画',fit:'适应画布',matrix:'证据矩阵',reset:'重置',
+    legend:'图例',legendStage:'生命周期节点',legendInput:'证据 / 外部输入',legendOutput:'研究输出',legendDesc:'实线表示主流程；虚线表示外部输入与反馈回路；流动效果展示各路径的方向。',
+    quickStages:'生命周期概览',noteTitle:'说明',noteBody:'通过生命周期各阶段探索价值相关判断、治理问题及相关证据来源。',
+    canvasTitle:'Lifecycle Map',canvasDesc:'点击任一节点可查看更详细说明。可拖动画布、滚轮缩放。节点之间的箭头和流动粒子强调顺序、回流及持续监测关系。',
+    mainFlow:'主流程',inputsLabel:'证据与外部输入',outputsLabel:'对外可见的研究输出',feedbackNote:'部署后的争议、使用反馈、审计与事件会重新影响规则、安全与后续更新。',scopeNote:'研究资料涵盖学术文献、政策法规、标准框架、企业文件及公共反馈。',
+    inspector:'节点查看',whyItMatters:'重点问题',actors:'典型主体',signals:'可见信号 / 证据',connected:'关联阶段',footerRight:'AIGVD / VF-Map',
+    matrixKicker:'Evidence snapshot',matrixTitle:'生命周期证据矩阵',matrixDesc:'下表列出公开参考资料、拟分析的生命周期阶段及其研究用途。',close:'关闭',
+    typeStage:'生命周期阶段',typeInput:'外部输入',typeOutput:'研究输出',
+    allStages:'全部阶段',allSources:'全部来源',
+    placeholder:'Data / Safety / audit',
+    themeLight:'☼ 亮色',themeDark:'☾ 深色',
+    rowSource:'来源',rowType:'类型',rowStage:'对应阶段',rowUse:'研究用途'
+  },
+  en:{
+    kicker:'AIGVD / VALUE FORMATION MAP',
+    title:'AI Value Formation Lifecycle Map',
+    subtitle:'The values embodied in AI systems are not determined at a single point. This page follows the lifecycle of AI to show where value-related judgments may arise, when different actors enter the process, and how these questions relate to research evidence.',
+    m1l:'Lifecycle stages',m2l:'Input streams',m3l:'Feedback loops',
+    filters:'Filters',focusStage:'Focus stage',sourceType:'Input source type',searchLabel:'Search',animPause:'Ⅱ Animation',animPlay:'▶ Animation',fit:'Fit canvas',matrix:'Evidence matrix',reset:'Reset',
+    legend:'Legend',legendStage:'Lifecycle node',legendInput:'Evidence / input',legendOutput:'Research output',legendDesc:'Solid paths indicate the main flow; dashed paths indicate external inputs and feedback loops. Animated paths show the direction of flow.',
+    quickStages:'Lifecycle overview',noteTitle:'Note',noteBody:'Explore value-related judgments, governance questions and relevant evidence sources across the AI lifecycle.',
+    canvasTitle:'Lifecycle Map',canvasDesc:'Select any node to inspect it in more detail. Drag to pan and use the mouse wheel to zoom. Arrows and moving particles emphasize sequence, recirculation and ongoing monitoring.',
+    mainFlow:'Main lifecycle',inputsLabel:'Evidence & external inputs',outputsLabel:'Visible research outputs',feedbackNote:'Contestation, user feedback, audits and incidents after deployment can reshape rules, safety work and later updates.',scopeNote:'Research sources include academic literature, regulation, standards, corporate disclosures and public feedback.',
+    inspector:'Node inspector',whyItMatters:'Why it matters',actors:'Typical actors',signals:'Visible signals / evidence',connected:'Connected stages',footerRight:'AIGVD / VF-Map',
+    matrixKicker:'Evidence snapshot',matrixTitle:'Lifecycle evidence matrix',matrixDesc:'The table presents public reference materials, proposed lifecycle mappings and their research relevance.',close:'Close',
+    typeStage:'Lifecycle stage',typeInput:'External input',typeOutput:'Research output',
+    allStages:'All stages',allSources:'All sources',
+    placeholder:'Data / Safety / audit',
+    themeLight:'☼ Light',themeDark:'☾ Dark',
+    rowSource:'Source',rowType:'Type',rowStage:'Mapped stage',rowUse:'Research relevance'
+  }
+};
+const nodes=[
+  {id:'input1',kind:'input',sourceType:'Academic',x:80,y:150,idx:'IN-01',name:{zh:'学术文献',en:'Academic literature'},summary:{zh:'提供概念、经验研究和争议脉络。',en:'Provides concepts, empirical studies and debate.'},tags:['Papers','Reviews'],actors:[],questions:['Public research can define baseline concepts and known disputes.'],evidence:[{title:'Review articles / field mapping',desc:'Used to identify concepts and interpretive vocabularies.'}],links:['data','annot']},
+  {id:'input2',kind:'input',sourceType:'Government',x:70,y:310,idx:'IN-02',name:{zh:'政策与法规',en:'Policy & regulation'},summary:{zh:'展示法定权力、制度安排与监管边界。',en:'Shows legal authority, institutional design and regulatory scope.'},tags:['Law','Policy'],evidence:[{title:'Bills / regulations / guidance',desc:'Public policy and regulatory sources.'}],links:['safety','rules','deploy','monitor']},
+  {id:'input3',kind:'input',sourceType:'Standards',x:78,y:470,idx:'IN-03',name:{zh:'标准与框架',en:'Standards & frameworks'},summary:{zh:'提供治理框架、术语和审计结构。',en:'Provides governance frameworks, terminology and audit structure.'},tags:['NIST','ISO'],evidence:[{title:'Frameworks & standards',desc:'Potential comparative reference points.'}],links:['training','safety','monitor']},
+  {id:'input4',kind:'input',sourceType:'Corporate',x:75,y:630,idx:'IN-04',name:{zh:'企业公开文件',en:'Corporate disclosures'},summary:{zh:'展示开发者如何自述流程、评估与控制。',en:'Shows how developers describe process, evaluation and control.'},tags:['System cards','Policies'],evidence:[{title:'System / model cards',desc:'Public-facing corporate governance artifacts.'}],links:['data','training','feedback','deploy']},
+  {id:'input5',kind:'input',sourceType:'Civil Society',x:90,y:790,idx:'IN-05',name:{zh:'外部事件与公共反馈',en:'Incidents & public feedback'},summary:{zh:'帮助识别争议、损害与后续修正压力。',en:'Helps identify disputes, harms and revision pressure.'},tags:['Audit','Media'],evidence:[{title:'Audits / incidents / stakeholder input',desc:'Signals requiring follow-up inquiry.'}],links:['monitor','rules','safety']},
+
+  {id:'data',kind:'stage',x:410,y:120,idx:'01',name:{zh:'Data / 数据',en:'Data'},summary:{zh:'价值形成往往从数据选择、来源边界和可用性判断开始。',en:'Value formation often begins with data selection, sourcing boundaries and judgments of usability.'},tags:['Scope','Selection','Provenance'],actors:['开发者 / Developers','数据提供方 / Data providers','管理者 / Managers'],questions:[{zh:'使用哪些数据，排除哪些数据？',en:'Which data are included or excluded?'},{zh:'谁决定数据来源、许可与适用边界？',en:'Who decides on provenance, licensing and boundaries?'},{zh:'哪些群体或情境在数据中被弱化、放大或忽略？',en:'Which groups or contexts are amplified, muted or omitted?'}],evidence:[{title:'Dataset documentation',desc:{zh:'数据卡、来源说明、许可与采集规则。',en:'Dataset cards, provenance notes, licensing and collection rules.'}},{title:'Public research',desc:{zh:'关于偏差、代表性和数据劳工的研究。',en:'Research on bias, representation and data labor.'}}],links:['annot','training']},
+  {id:'annot',kind:'stage',x:700,y:120,idx:'02',name:{zh:'Annotation / 标注',en:'Annotation'},summary:{zh:'标注阶段会将抽象任务转化为更具体的类别、尺度与规则。',en:'Annotation translates abstract tasks into more specific categories, scales and rules.'},tags:['Labels','Rubrics','Guidelines'],actors:['标注者 / Annotators','项目负责人 / Leads','工具平台 / Platforms'],questions:[{zh:'谁定义标签、标准和错误类型？',en:'Who defines labels, standards and error types?'},{zh:'哪些价值判断被写入标注规则？',en:'Which value judgments are embedded in annotation guidelines?'},{zh:'冲突标注如何裁决？',en:'How are conflicting annotations resolved?'}],evidence:[{title:'Annotation protocol',desc:{zh:'标签定义、指引和冲突裁决逻辑。',en:'Label definitions, guidelines and conflict resolution logic.'}},{title:'Labor and workflow evidence',desc:{zh:'关于标注工作组织方式的公开说明。',en:'Public information on how annotation work is organized.'}}],links:['training','feedback']},
+  {id:'training',kind:'stage',x:990,y:120,idx:'03',name:{zh:'Training / 训练',en:'Training'},summary:{zh:'训练阶段将数据与目标函数结合，并由资源、优化方向和评估选择共同塑形。',en:'Training combines data with objectives and is shaped by resources, optimization choices and evaluation.'},tags:['Objectives','Optimization','Resources'],actors:['模型开发者 / Model developers','研究团队 / Research teams','基础设施方 / Infra providers'],questions:[{zh:'模型被优化成为什么样的系统？',en:'What kind of system is the model optimized to become?'},{zh:'资源约束与性能目标如何影响取舍？',en:'How do resource constraints and performance goals shape trade-offs?'},{zh:'安全或能力目标在此如何平衡？',en:'How are safety and capability priorities balanced?'}],evidence:[{title:'Training reports',desc:{zh:'公开技术报告、评估与系统描述。',en:'Public technical reports, evaluations and system descriptions.'}},{title:'Framework mapping',desc:{zh:'可与风险管理框架对照。',en:'Can be compared against risk management frameworks.'}}],links:['feedback','safety']},
+  {id:'feedback',kind:'stage',x:1280,y:120,idx:'04',name:{zh:'Feedback / 反馈',en:'Feedback'},summary:{zh:'反馈阶段将人类偏好、使用体验和红队结果重新引入系统调整。',en:'Feedback reintroduces human preferences, user experience and red-team results into system adjustment.'},tags:['Preference','Evaluation','Red teaming'],actors:['评估者 / Evaluators','用户 / Users','红队 / Red teams'],questions:[{zh:'谁的反馈被纳入？',en:'Whose feedback is counted?'},{zh:'哪些偏好被当作“更好”的输出？',en:'Which preferences are treated as “better” outcomes?'},{zh:'负面反馈如何被记录和升级？',en:'How is negative feedback recorded and escalated?'}],evidence:[{title:'Feedback channels',desc:{zh:'用户反馈、评测结果和红队公开材料。',en:'User feedback, evaluation results and public red-team materials.'}},{title:'Policy notes',desc:{zh:'关于申诉、修正或补救的制度说明。',en:'Policy notes on appeals, revision or remedy.'}}],links:['safety','rules','deploy']},
+  {id:'safety',kind:'stage',x:1240,y:390,idx:'05',name:{zh:'Safety / 安全',en:'Safety'},summary:{zh:'安全阶段定义风险、阈值、测试优先级和不可接受行为的边界。',en:'Safety work defines risks, thresholds, testing priorities and unacceptable behavior boundaries.'},tags:['Risk','Testing','Thresholds'],actors:['安全团队 / Safety teams','审查者 / Reviewers','监管者 / Regulators'],questions:[{zh:'哪些风险被优先识别和缓解？',en:'Which risks are prioritized for identification and mitigation?'},{zh:'谁有权阻止上线或要求修改？',en:'Who can halt release or require changes?'},{zh:'安全主张如何被外部理解和检验？',en:'How can safety claims be externally understood or checked?'}],evidence:[{title:'Risk frameworks',desc:{zh:'NIST AI RMF、公开安全框架和政策讨论。',en:'NIST AI RMF, public safety frameworks and policy discussion.'}},{title:'Testing disclosures',desc:{zh:'系统卡、评估摘要和审计线索。',en:'System cards, evaluation summaries and audit clues.'}}],links:['rules','deploy','monitor']},
+  {id:'rules',kind:'stage',x:930,y:390,idx:'06',name:{zh:'Rules / 行为规则',en:'Rules'},summary:{zh:'规则阶段涉及系统应该怎样回应、限制什么、允许什么，以及谁可以修改这些边界。',en:'The rules stage concerns how the system should respond, what it should limit or allow, and who can modify those boundaries.'},tags:['Policies','Alignment','Override'],actors:['政策设计者 / Policy designers','产品团队 / Product teams','监督者 / Oversight actors'],questions:[{zh:'系统行为规则由谁设定和更新？',en:'Who sets and updates behavioral rules?'},{zh:'异议、例外和纠错如何进入系统？',en:'How do contestation, exceptions and correction enter the system?'},{zh:'规则能否被外部追踪？',en:'Can these rules be externally traced?'}],evidence:[{title:'Usage policies & system cards',desc:{zh:'公开使用政策、可接受使用边界和系统说明。',en:'Public use policies, acceptable use boundaries and system explanations.'}},{title:'Accountability pathways',desc:{zh:'申诉、报告与纠错机制。',en:'Appeal, reporting and correction pathways.'}}],links:['deploy','monitor']},
+  {id:'deploy',kind:'stage',x:630,y:390,idx:'07',name:{zh:'Deployment / 部署',en:'Deployment'},summary:{zh:'部署阶段决定 AI 以什么形式、在何种环境中、对哪些用户或机构实际产生影响。',en:'Deployment determines in what form, context and audience AI actually produces effects.'},tags:['Context','Access','Controls'],actors:['部署机构 / Deployers','终端用户 / End users','产品运营 / Operations'],questions:[{zh:'系统被部署到哪些情境中？',en:'Into which contexts is the system deployed?'},{zh:'访问条件、默认设置和限制如何影响结果？',en:'How do access conditions, defaults and restrictions shape outcomes?'},{zh:'风险是否因行业或场景而变化？',en:'Do risks change across sectors or settings?'}],evidence:[{title:'Product documentation',desc:{zh:'功能说明、访问规则、行业使用边界。',en:'Feature documentation, access rules and domain boundaries.'}},{title:'Implementation evidence',desc:{zh:'部署情境中的用户说明与合规要求。',en:'User guidance and compliance requirements in implementation contexts.'}}],links:['monitor']},
+  {id:'monitor',kind:'stage',x:790,y:700,idx:'08',name:{zh:'Monitoring / 监测',en:'Monitoring'},summary:{zh:'监测阶段跟踪系统运行后的后果、争议、纠错和制度学习，并将其重新反馈至前述阶段。',en:'Monitoring tracks consequences, contestation, correction and institutional learning after operation, feeding them back into earlier stages.'},tags:['Audit','Appeal','Iteration'],actors:['审计者 / Auditors','用户与受影响者 / Affected parties','监管机构 / Regulators'],questions:[{zh:'运行后出现的问题如何被记录？',en:'How are issues recorded after operation?'},{zh:'谁能够提出异议、申诉或要求补救？',en:'Who can contest outcomes, appeal or request remedy?'},{zh:'哪些结果会触发更新？',en:'Which outcomes trigger revision?'}],evidence:[{title:'Audit and incident reporting',desc:{zh:'事件报告、审计记录、媒体调查和公开回应。',en:'Incident reports, audits, media investigations and public responses.'}},{title:'Versioned change signals',desc:{zh:'版本更新、政策修订和补丁说明。',en:'Version updates, policy revisions and patch notes.'}}],links:['data','training','rules','safety']},
+
+  {id:'out1',kind:'output',sourceType:'Output',x:1375,y:300,idx:'OUT-01',name:{zh:'阶段说明',en:'Stage notes'},summary:{zh:'面向外部读者的高层级生命周期解释。',en:'High-level lifecycle explanation for public readers.'},tags:['Public'],evidence:[{title:'Lifecycle overview',desc:'Overview of value-related decisions across the AI lifecycle.'}],links:['safety','rules','deploy']},
+  {id:'out2',kind:'output',sourceType:'Output',x:1375,y:460,idx:'OUT-02',name:{zh:'证据快照',en:'Evidence snapshot'},summary:{zh:'展示公开研究资料与生命周期阶段之间的关联。',en:'Organizes public research sources by lifecycle stage.'},tags:['Snapshot'],evidence:[{title:'Evidence matrix',desc:{zh:'公开参考资料与拟分析阶段。',en:'Public references and proposed lifecycle mappings.'}}],links:['monitor','rules']},
+  {id:'out3',kind:'output',sourceType:'Output',x:1368,y:620,idx:'OUT-03',name:{zh:'治理分析',en:'Governance analysis'},summary:{zh:'梳理生命周期中的参与、决策权、异议与问责关系。',en:'Examines participation, decision authority, contestability and accountability across the lifecycle.'},tags:['Governance'],evidence:[{title:'Governance dimensions',desc:{zh:'参与、决策权、异议与问责。',en:'Participation, authority, contestability and accountability.'}}],links:['monitor']}
+];
+const matrix=[
+  {source:'NIST AI Risk Management Framework (2023)',type:'Standards',stage:'Training / Safety / Monitoring',use:{zh:'用于分析不同生命周期阶段与风险管理框架的关联。',en:'Used to examine how lifecycle stages relate to risk management frameworks.'}},
+  {source:'EU AI Act (public text)',type:'Government',stage:'Deployment / Monitoring',use:{zh:'作为法定要求与部署后责任边界的公开参考。',en:'Used as a public reference for statutory requirements and post-deployment responsibility boundaries.'}},
+  {source:'Model / System Cards (various firms)',type:'Corporate',stage:'Training / Safety / Rules',use:{zh:'用于展示企业如何公开描述评估、限制与治理安排。',en:'Used to illustrate how firms publicly describe evaluation, limits and governance arrangements.'}},
+  {source:'Academic literature on data labor and bias',type:'Academic',stage:'Data / Annotation',use:{zh:'用于说明数据与标注阶段的代表性和价值判断问题。',en:'Used to illustrate representational and value-judgment issues in data and annotation.'}},
+  {source:'Audit reports / public incidents',type:'Civil Society',stage:'Monitoring / Rules',use:{zh:'用于研究系统运行后的外部争议、损害与纠错机制。',en:'Used to examine external contestation, harms and corrective mechanisms after deployment.'}}
+];
+const vfStorage={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const state={lang:'zh',theme:vfStorage.get('vfmap-theme')||'dark',selected:'data',stage:'all',source:'all',query:'',zoom:1,panX:0,panY:0,paused:false};
+const $=id=>document.getElementById(id);
+function text(v){return typeof v==='string'?v:v?.[state.lang]??''}
+function tr(k){return T[state.lang][k]||k}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function setupOptions(){
+  const sf=$('stageFilter');sf.innerHTML=`<option value="all">${tr('allStages')}</option>`+nodes.filter(n=>n.kind==='stage').map(n=>`<option value="${n.id}">${esc(text(n.name))}</option>`).join('');sf.value=state.stage;
+  const sourceTypes=['Academic','Government','Standards','Corporate','Civil Society','Output'];
+  const tf=$('sourceFilter');tf.innerHTML=`<option value="all">${tr('allSources')}</option>`+sourceTypes.map(s=>`<option value="${s}">${esc(s)}</option>`).join('');tf.value=state.source;
+  $('searchInput').placeholder=tr('placeholder');
+}
+function applyStaticText(){document.documentElement.lang=state.lang==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(T[state.lang][k])el.textContent=T[state.lang][k]});
+  $('langToggle').textContent=state.lang==='zh'?'EN':'中文';
+  $('themeToggle').textContent=state.theme==='dark'?tr('themeLight'):tr('themeDark');
+  $('detailType').textContent='';
+}
+function nodeTypeLabel(kind){return tr(kind==='stage'?'typeStage':kind==='input'?'typeInput':'typeOutput')}
+function visibleNode(n){
+  const byStage=state.stage==='all' || n.id===state.stage || (n.kind!=='stage' && (!n.links || n.links.includes(state.stage)));
+  const bySource=state.source==='all' || n.kind==='stage' || n.sourceType===state.source;
+  const hay=(text(n.name)+' '+text(n.summary)+' '+(n.tags||[]).join(' ')).toLowerCase();
+  const byQuery=!state.query || hay.includes(state.query.toLowerCase());
+  return byStage && bySource && byQuery;
+}
+function filteredNodes(){return nodes.filter(visibleNode)}
+function renderMini(){
+  $('stageMini').innerHTML=nodes.filter(n=>n.kind==='stage').map(n=>`<button data-id="${n.id}" class="${state.selected===n.id?'active':''}"><span>${esc(text(n.name))}</span><span class="muted">${esc(n.idx)}</span></button>`).join('');
+  $('stageMini').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.selected=b.dataset.id;state.stage=b.dataset.id;render();$('stageFilter').value=state.stage;});
+}
+function buildEdges(){
+  const main=['data','annot','training','feedback','safety','rules','deploy','monitor'];
+  const edgeList=[];
+  for(let i=0;i<main.length-1;i++) edgeList.push({a:main[i],b:main[i+1],cls:'edge-main flow-anim fast',curve:i<3?0:18});
+  edgeList.push({a:'monitor',b:'data',cls:'edge-feedback flow-anim slow',curve:-120});
+  edgeList.push({a:'monitor',b:'training',cls:'edge-feedback flow-anim',curve:-88});
+  edgeList.push({a:'monitor',b:'rules',cls:'edge-feedback flow-anim',curve:-66});
+  edgeList.push({a:'monitor',b:'safety',cls:'edge-feedback flow-anim',curve:-48});
+  [['input1','data'],['input1','annot'],['input2','rules'],['input2','deploy'],['input2','monitor'],['input3','training'],['input3','safety'],['input4','data'],['input4','training'],['input4','feedback'],['input4','deploy'],['input5','monitor'],['input5','rules'],['input5','safety']].forEach(([a,b])=>edgeList.push({a,b,cls:'edge-input flow-anim slow',curve:10}));
+  [['safety','out1'],['rules','out1'],['monitor','out2'],['rules','out2'],['monitor','out3']].forEach(([a,b])=>edgeList.push({a,b,cls:'edge-output flow-anim slow',curve:15}));
+  return edgeList;
+}
+function pathFor(a,b,curve=0){
+  const na=nodes.find(n=>n.id===a), nb=nodes.find(n=>n.id===b);
+  const ax=na.x+(na.kind==='input'?190:na.kind==='output'?230:220)/2, ay=na.y+(na.kind==='input'?76:90)/2;
+  const bx=nb.x+(nb.kind==='input'?190:nb.kind==='output'?230:220)/2, by=nb.y+(nb.kind==='input'?76:90)/2;
+  const dx=bx-ax, dy=by-ay;
+  const c1x=ax+dx*0.35, c1y=ay+curve;
+  const c2x=ax+dx*0.68, c2y=by-curve;
+  return `M ${ax} ${ay} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${bx} ${by}`;
+}
+function renderEdges(){
+  const e=buildEdges();
+  const visIds=new Set(filteredNodes().map(n=>n.id));
+  let defs=`<defs>
+    <marker id="arrow-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="currentColor" stroke-width="1.4"/></marker>
+    <marker id="arrow-in" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#57d1a5" stroke-width="1.4"/></marker>
+    <marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="#b18cff" stroke-width="1.4"/></marker>
+    <marker id="arrow-feed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--accent-2)" stroke-width="1.4"/></marker>
+  </defs>`;
+  let content=e.map((ed,i)=>{
+    const dim=!(visIds.has(ed.a)&&visIds.has(ed.b));
+    const strokeCls=ed.cls+(dim?' edge-dim':'');
+    const pathId=`p${i}`;
+    const mk=ed.cls.includes('edge-input')?'url(#arrow-in)':ed.cls.includes('edge-output')?'url(#arrow-out)':ed.cls.includes('edge-feedback')?'url(#arrow-feed)':'url(#arrow-main)';
+    const color=ed.cls.includes('edge-input')?'#57d1a5':ed.cls.includes('edge-output')?'#b18cff':ed.cls.includes('edge-feedback')?'var(--accent-2)':'var(--accent)';
+    return `<path id="${pathId}" class="${strokeCls}" d="${pathFor(ed.a,ed.b,ed.curve)}" marker-end="${mk}" stroke-dasharray="${ed.cls.includes('edge-main')?'10 8':ed.cls.includes('edge-output')?'12 10':'8 8'}"></path>
+      <circle r="3.2" fill="${color}" opacity="${dim?'.24':'.95'}"><animateMotion dur="${ed.cls.includes('fast')?'4.6s':ed.cls.includes('slow')?'7.8s':'6.2s'}" repeatCount="indefinite" rotate="auto"><mpath href="#${pathId}"/></animateMotion></circle>`;
+  }).join('');
+  $('edges').innerHTML=defs+content;
+}
+function renderNodes(){
+  const visIds=new Set(filteredNodes().map(n=>n.id));
+  const connected=new Set([state.selected,...(nodes.find(n=>n.id===state.selected)?.links||[])]);
+  $('nodes').innerHTML=nodes.map(n=>{
+    const dim=!visIds.has(n.id) || (state.selected && state.selected!==n.id && !connected.has(n.id) && !(nodes.find(x=>x.id===state.selected)?.links||[]).includes(n.id) && !(n.links||[]).includes(state.selected));
+    return `<button class="node ${n.kind} ${state.selected===n.id?'active':''} ${dim?'dim':''}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px">
+      <div class="idx">${esc(n.idx)}</div>
+      <div class="name">${esc(text(n.name))}</div>
+      <div class="meta">${esc(text(n.summary))}</div>
+      <div class="tags">${(n.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('.node').forEach(b=>b.onclick=()=>{state.selected=b.dataset.id;render();});
+}
+function renderDetails(){
+  const n=nodes.find(x=>x.id===state.selected)||nodes[0];
+  $('detailTitle').textContent=text(n.name);
+  $('detailType').textContent=nodeTypeLabel(n.kind);
+  $('detailSummary').textContent=text(n.summary);
+  $('detailQuestions').innerHTML=(n.questions||[]).map(q=>`<li>${esc(typeof q==='string'?q:text(q))}</li>`).join('')||`<li class="muted">—</li>`;
+  $('detailActors').innerHTML=(n.actors||[]).map(a=>`<span class="tag">${esc(a)}</span>`).join('')||`<span class="tag muted">—</span>`;
+  $('detailEvidence').innerHTML=(n.evidence||[]).map(e=>`<div class="evidence-item"><b>${esc(e.title)}</b><div class="small muted">${esc(typeof e.desc==='string'?e.desc:text(e.desc))}</div></div>`).join('')||`<div class="small muted">—</div>`;
+  $('detailConnections').innerHTML=(n.links||[]).map(id=>{const c=nodes.find(x=>x.id===id); return c?`<span class="tag">${esc(text(c.name))}</span>`:'';}).join('')||`<span class="tag muted">—</span>`;
+}
+function updateZoomLabel(){$('zoomLabel').textContent=Math.round(state.zoom*100)+'%'}
+function render(){applyStaticText();setupOptions();renderMini();renderEdges();renderNodes();renderDetails();updateZoomLabel();document.body.classList.toggle('light',state.theme==='light');document.body.classList.toggle('paused',state.paused);$('animBtn').textContent=state.paused?tr('animPlay'):tr('animPause');const svg=$('edges');if(state.paused)svg.pauseAnimations?.();else svg.unpauseAnimations?.()}
+function resetView(){state.stage='all';state.source='all';state.query='';state.selected='data';$('stageFilter').value='all';$('sourceFilter').value='all';$('searchInput').value='';fitToScreen();render();}
+function fitToScreen(){const vp=$('viewport');const world=$('world');const scale=Math.min((vp.clientWidth-30)/1700,(vp.clientHeight-30)/980,1);state.zoom=Math.max(.18,scale);state.panX=Math.max(8,(vp.clientWidth-1700*state.zoom)/2);state.panY=Math.max(8,(vp.clientHeight-980*state.zoom)/2);applyTransform()}
+function applyTransform(){$('world').style.transform=`translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;updateZoomLabel()}
+function bind(){
+  $('themeToggle').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';vfStorage.set('vfmap-theme',state.theme);render();};
+  $('langToggle').onclick=()=>{state.lang=state.lang==='zh'?'en':'zh';vfStorage.set('vfmap-lang',state.lang);renderMatrix();render();};
+  $('stageFilter').onchange=e=>{state.stage=e.target.value;render();};
+  $('sourceFilter').onchange=e=>{state.source=e.target.value;render();};
+  $('searchInput').oninput=e=>{state.query=e.target.value.trim();render();};
+  $('animBtn').onclick=()=>{state.paused=!state.paused;render();};
+  $('fitBtn').onclick=fitToScreen; $('resetBtn').onclick=resetView;
+  $('minusBtn').onclick=()=>{state.zoom=Math.max(.18,state.zoom-.08);applyTransform()};
+  $('plusBtn').onclick=()=>{state.zoom=Math.min(1.6,state.zoom+.08);applyTransform()};
+  $('matrixBtn').onclick=()=>{$('modalBg').style.display='flex'}; $('closeModal').onclick=()=>{$('modalBg').style.display='none'}; $('modalBg').onclick=e=>{if(e.target.id==='modalBg')$('modalBg').style.display='none'};
+  const vp=$('viewport'); let dragging=false,sx=0,sy=0,startX=0,startY=0;
+  vp.addEventListener('mousedown',e=>{dragging=true;vp.classList.add('dragging');sx=e.clientX;sy=e.clientY;startX=state.panX;startY=state.panY;});
+  window.addEventListener('mousemove',e=>{if(!dragging)return;state.panX=startX+(e.clientX-sx);state.panY=startY+(e.clientY-sy);applyTransform()});
+  window.addEventListener('mouseup',()=>{dragging=false;vp.classList.remove('dragging')});
+  vp.addEventListener('wheel',e=>{e.preventDefault();const prev=state.zoom;state.zoom=Math.max(.18,Math.min(1.7,state.zoom*(e.deltaY<0?1.07:.94)));const rect=vp.getBoundingClientRect();const mx=e.clientX-rect.left,my=e.clientY-rect.top;state.panX=mx-((mx-state.panX)/prev)*state.zoom;state.panY=my-((my-state.panY)/prev)*state.zoom;applyTransform()},{passive:false});
+  window.addEventListener('resize',()=>setTimeout(fitToScreen,60));
+}
+function renderMatrix(){
+  $('matrixTable').innerHTML=`<thead><tr><th>${tr('rowSource')}</th><th>${tr('rowType')}</th><th>${tr('rowStage')}</th><th>${tr('rowUse')}</th></tr></thead><tbody>`+matrix.map(r=>`<tr><td>${esc(r.source)}</td><td>${esc(r.type)}</td><td>${esc(r.stage)}</td><td>${esc(text(r.use))}</td></tr>`).join('')+'</tbody>';
+}
+renderMatrix();bind();render();fitToScreen();
+window.addEventListener('message',e=>{if(e.source!==parent)return;if(e.data?.type==='aigvd-vf-hidden'){$('edges').pauseAnimations?.();document.body.classList.add('paused')}else if(e.data?.type==='aigvd-vf-visible'){render();fitToScreen()}});
+</script>
+</body>
+</html>
