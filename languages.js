@@ -33,3 +33,6 @@ if(!alternate) return;
 document.documentElement.lang=l[16];
 })();
 
+
+/* One-to-one booking entry; existing links and language routes are preserved. */
+(()=>{const s=document.createElement('script');s.src='../assets/booking-entry.js';s.defer=true;document.body.append(s)})();
