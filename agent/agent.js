@@ -13,7 +13,8 @@
   if (!mount) return;
 
   const API = (mount.dataset.api || '/api').replace(/\/+$/, '');
-  const LANG = 'en'; // v1 固定英文；v2 改为读取 ?lang= / localStorage
+  // 跟随页面语言：zh.html 用中文界面，其余用英文。
+  const LANG = (document.documentElement.lang || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
   const MAX_LEN = 500;
   const CHAT_TIMEOUT_MS = 45000;
   const ASR_TIMEOUT_MS = 30000;
@@ -26,6 +27,7 @@
     en: {
       eyebrow: 'EXHIBITION AGENT',
       title: 'Ask the guide',
+      subtitle: 'Exhibition agent',
       online: 'Guide online',
       offline: 'Offline',
       you: 'YOU',
@@ -76,6 +78,61 @@
         collaboration: 'Collaboration network',
         'other-teams': 'Our teams'
       }
+    },
+    zh: {
+      eyebrow: '展陈智能助理',
+      title: '询问导览',
+      subtitle: '展览导览助理',
+      online: '导览在线',
+      offline: '离线',
+      you: '你',
+      guide: '导览',
+      greeting:
+        '我是整个展览的导览助理，不只负责某一个展厅。你可以问序章、蒋女士的多重宇宙、OpenValue、VF-Map、价值治理、研究院或研究团队——我会解释，并带你去对应的展厅。',
+      suggestions: [
+        '我应该从哪里开始？',
+        '蒋女士的实验发现了什么？',
+        'OpenValue 是什么？'
+      ],
+      placeholder: '问问任意展厅…',
+      inputLabel: '向展览导览提问',
+      send: '发送消息',
+      micStart: '开始语音输入',
+      micStop: '停止语音输入',
+      thinking: '正在翻阅展陈资料…',
+      listening: '正在聆听…再次点击麦克风结束。',
+      transcribing: '正在识别…',
+      speaking: '正在朗读回答…',
+      goto: '前往：{name}',
+      sources: '来源',
+      readAloud: '朗读回答',
+      readAloudOn: '停止朗读',
+      note: '回答仅缓存在服务端内存，不保存对话记录。',
+      voiceNote: '音频仅用于识别，不会存储录音。',
+      offlineTitle: '导览暂未连接',
+      offlineBody: '助理服务暂时不可用，你可以直接进入任意展厅：',
+      errNetwork: '无法连接导览服务，请重试。',
+      errTimeout: '导览响应超时，请重试。',
+      errGeneric: '出了点问题，请重试。',
+      errAsrUnavailable: '语音输入暂不可用，请改用文字。',
+      errMicDenied: '麦克风权限被拒绝。',
+      errVoiceUnsupported: '当前浏览器不支持语音输入。',
+      errAsr: '语音识别失败，请改用文字。',
+      errTts: '语音播放失败。',
+      errTooLong: '问题请控制在 500 字以内。',
+      destinations: {
+        intro: '明日边缘 · 序章',
+        jiang: '蒋女士的多重宇宙 · 动态评估',
+        evidence: '蒋女士 · 四类发现',
+        archive: '情境档案',
+        ov: 'OpenValue / OV',
+        data: 'VF-Map',
+        governance: '价值治理',
+        institute: 'AIGVD 研究院',
+        team: '研究团队与项目成员',
+        collaboration: '合作网络',
+        'other-teams': '我们的团队'
+      }
     }
   };
 
@@ -111,6 +168,18 @@
     NO_PROVIDER: 'The guide is not connected right now.',
     NO_EVIDENCE: 'Sorry — I can’t answer that from the exhibition material.'
   };
+
+  const ERROR_TEXT_ZH = {
+    RATE_LIMITED: '提问太频繁了，请稍后再试。',
+    SESSION_LIMIT: '本次会话的提问次数已达上限，刷新页面后可继续。',
+    REQUEST_TIMEOUT: '导览响应超时，请重试。',
+    INDEX_STALE: '导览资料正在更新，请稍后再试。',
+    UPSTREAM_FAILED: '导览服务暂时不可用，请重试。',
+    NO_PROVIDER: '导览当前未连接。',
+    NO_EVIDENCE: '抱歉，展陈资料里没有能回答这个问题的内容。'
+  };
+
+  const ERRORS = LANG === 'zh' ? ERROR_TEXT_ZH : ERROR_TEXT;
 
   // ------------------------------------------------------------------ 工具
   function el(tag, attrs, children) {
@@ -240,7 +309,7 @@
     el('span', { class: 'agent-launcher-avatar', 'aria-hidden': 'true' }),
     el('span', { class: 'agent-launcher-text' }, [
       el('span', { class: 'agent-launcher-label', text: T.title }),
-      el('span', { class: 'agent-launcher-sub', text: 'EXHIBITION AGENT' })
+      el('span', { class: 'agent-launcher-sub', text: T.subtitle })
     ])
   ]);
   mount.append(el('div', { class: 'agent-dock' }, [launcher, panel]));
@@ -452,7 +521,7 @@
       if (mine !== token) return;
       pending.remove();
       const code = err && err.code;
-      const text2 = ERROR_TEXT[code] || (isTimeout(err) ? T.errTimeout : T.errNetwork);
+      const text2 = ERRORS[code] || (isTimeout(err) ? T.errTimeout : T.errNetwork);
       addMessage('assistant error', text2, addCode(code, err && err.traceId));
       setState(text2, 'error');
     } finally {
