@@ -1,0 +1,13 @@
+(()=>{
+'use strict';
+const labels={"zh": ["一对一预约", "返回展厅", "在线预约尚未启用。您可以查看预约流程；当前页面不会发送申请。", "在线预约尚未启用", ""], "en": ["1:1 booking", "Back to the exhibition", "Online booking is not active. You can preview the booking process; this page will not send a request.", "Booking is not active", ""], "fr": ["Rendez-vous 1:1", "Retour à l’exposition", "La réservation en ligne n’est pas activée. Vous pouvez consulter le parcours ; aucune demande ne sera envoyée.", "Réservation non activée", "Le formulaire est disponible en anglais et en chinois. Il est affiché ici en anglais."], "es": ["Reserva 1:1", "Volver a la exposición", "Las reservas en línea aún no están activas. Puedes consultar el proceso; esta página no enviará ninguna solicitud.", "Reservas no activas", "El formulario está disponible en inglés y chino. Aquí se muestra en inglés."], "ru": ["Встреча 1:1", "Вернуться на выставку", "Онлайн-запись пока не включена. Можно ознакомиться с формой; заявка с этой страницы не отправляется.", "Запись пока недоступна", "Форма доступна на английском и китайском. Здесь показана английская версия."], "ar": ["حجز لقاء فردي", "العودة إلى المعرض", "الحجز عبر الإنترنت غير مفعّل حاليًا. يمكنك الاطلاع على خطوات الحجز؛ لن تُرسل هذه الصفحة أي طلب.", "الحجز غير مفعّل", "النموذج متاح بالإنجليزية والصينية. يُعرض هنا بالإنجليزية."]};
+const lang=new URLSearchParams(location.search).get('lang')||document.documentElement.lang.split('-')[0];
+const selected=labels[lang]?lang:'en';
+const nav=document.querySelector('header.top .nav');if(!nav)return;
+document.querySelectorAll('.booking-links,#bookingEntry').forEach(el=>el.remove());
+let link=document.getElementById('bookingNav');if(!link){link=document.createElement('a');link.id='bookingNav';link.dataset.curated='';nav.append(link)}
+link.textContent=labels[selected][0];link.lang=selected;
+function update(){const target=new URL('../visit.html',location.href);target.searchParams.set('lang',selected);target.searchParams.set('return',location.pathname+location.search+location.hash);link.href=target.href}
+update();addEventListener('hashchange',update);
+if(!document.getElementById('bookingNavStyle')){const style=document.createElement('style');style.id='bookingNavStyle';style.textContent='header.top .nav{flex-wrap:wrap;column-gap:clamp(10px,1.5vw,24px);row-gap:2px}header.top .nav #bookingNav{color:#65583e}@media(max-width:1000px){header.top .top-inner{height:auto;min-height:72px;flex-wrap:wrap;padding-block:10px}header.top .nav{flex-basis:100%;order:4;justify-content:flex-start;gap:4px 16px}header.top .nav a{padding:7px 0;font-size:12px}}';document.head.append(style)}
+})();
