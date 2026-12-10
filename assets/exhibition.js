@@ -39,12 +39,19 @@
   }
   window.renderExhibitDetail = function(route) {
     if(route==='collaboration')return t(data.network.title);
-    if(!['profile','recognition'].includes(route))return;
+    if(!['profile','recognition','collaborator'].includes(route))return;
     const section=document.getElementById(route);
     curated(section);
     const key=location.hash.slice(1).split('/')[1];
     let title;
-    if(route==='profile') {
+    if(route==='collaborator') {
+      const person=data.collaborators[key];
+      if(!person)title=missing(section,'collaboration',ui('backNetwork'));
+      else {
+        title=t(person.name);
+        section.innerHTML=`<div class="wrap">${crumb('collaboration',ui('backNetwork'),ui('collaborator'))}<article class="profile-layout collaborator-layout ${person.photo?'':'text-only'}">${person.photo?`<figure class="profile-photo"><img src="${person.photo}" alt="${esc(t(person.name))}" decoding="async"></figure>`:''}<div class="profile-copy"><div class="eyebrow">${esc(ui('collaborator'))}</div><h1 tabindex="-1">${esc(t(person.name))}</h1><p class="person-role">${esc(t(person.role))}</p><div class="profile-bio">${t(person.bio).map(p=>`<p>${esc(p)}</p>`).join('')}</div><a class="textlink personal-homepage" href="${esc(person.url)}" target="_blank" rel="noopener noreferrer">${esc(ui('homepage'))}</a><div class="profile-actions"><a href="#collaboration" class="textlink collaborator-back">${esc(ui('backNetwork'))}</a></div></div></article></div>`;
+      }
+    } else if(route==='profile') {
       const index=data.people.findIndex(p=>p.id===key), person=data.people[index];
       if(!person)title=missing(section,'team',ui('backTeam'));
       else {
@@ -66,13 +73,23 @@
   // Each square viewport has the same size; source proportions stay intact.
   const crestFrames={tsinghua:[1400,468,76,438],fudan:[487,45,10,180],hku:[500,110,17,80],cuhksz:[697,0,-13,126],szu:[900,278,113,300]};
   const crest=s=>{const f=crestFrames[s.id];const style=f?`width:${f[0]/f[3]*100}%;left:${-f[1]/f[3]*100}%;top:${-f[2]/f[3]*100}%;`:'';return `<span class="university-crest"><img src="../assets/universities/${esc(s.logo)}" alt="${esc(t(s.name))}" loading="lazy" style="${style}"></span>`;};
+  const faculty = value => {
+    let label=esc(value);
+    for(const [name,key] of [['王滔滔','wang-taotao'],['顾超','gu-chao']]){
+      const person=data.collaborators[key];
+      label=label.replace(name,`<a class="faculty-detail" href="#collaborator/${key}">${esc(t(person.name))} <span aria-hidden="true">↗</span></a>`);
+    }
+    return label;
+  };
+  document.addEventListener('click',e=>{if(e.target.closest('.faculty-detail')){try{sessionStorage.setItem('igf-network-scroll',String(scrollY));}catch(_){}}});
+  addEventListener('hashchange',()=>{if(location.hash==='#collaboration'){let y=0;try{y=Number(sessionStorage.getItem('igf-network-scroll'))||0;}catch(_){}requestAnimationFrame(()=>scrollTo({top:y,behavior:'instant'}));}});
   const network=data.network;
   if(network){
     window.aigvdNetworkLabel=t(network.title);
     window.aigvdNetworkIntro=t(network.intro);
     const section=document.getElementById('collaboration');
     curated(section);
-    section.innerHTML=`<div class="wrap">${crumb('hub',ui('backMap'),'AIGVD')}<div class="hall-head"><h1 tabindex="-1">${esc(t(network.title))}</h1><p>${esc(t(network.intro))}</p></div><h2 class="network-section-title">${esc(t(network.schoolsTitle))}</h2><div class="university-grid">${network.schools.map(s=>`<article class="university-card"><a class="university-mark" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${crest(s)}</a><h3>${esc(t(s.name))}</h3><p>${esc(s.faculty)}</p></article>`).join('')}</div><h2 class="network-section-title projects-title">${esc(t(network.projectsTitle))}</h2><div class="collaboration-projects">${network.projects.map(p=>{const school=network.schools.find(s=>s.id===p.school);return `<article><div class="project-partner">${esc(t(school.name))} · ${esc(p.faculty)}</div><h3>${esc(t(p.title))}</h3><p>${esc(t(p.body))}</p>${p.href?`<a class="textlink" href="${esc(p.href)}">${esc(t(network.explore))}</a>`:''}</article>`;}).join('')}</div><div class="hall-foot"><a class="textlink" href="#hub">${esc(ui('backMap'))}</a><a class="textlink" href="#team">${esc(ui('team'))} →</a></div></div>`;
+    section.innerHTML=`<div class="wrap">${crumb('hub',ui('backMap'),'AIGVD')}<div class="hall-head"><h1 tabindex="-1">${esc(t(network.title))}</h1><p>${esc(t(network.intro))}</p></div><h2 class="network-section-title">${esc(t(network.schoolsTitle))}</h2><div class="university-grid">${network.schools.map(s=>`<article class="university-card"><a class="university-mark" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${crest(s)}</a><h3>${esc(t(s.name))}</h3><p>${faculty(s.faculty)}</p></article>`).join('')}</div><h2 class="network-section-title projects-title">${esc(t(network.projectsTitle))}</h2><div class="collaboration-projects">${network.projects.map(p=>{const school=network.schools.find(s=>s.id===p.school);return `<article><div class="project-partner">${esc(t(school.name))} · ${faculty(p.faculty)}</div><h3>${esc(t(p.title))}</h3><p>${esc(t(p.body))}</p>${p.href?`<a class="textlink" href="${esc(p.href)}">${esc(t(network.explore))}</a>`:''}</article>`;}).join('')}</div><div class="hall-foot"><a class="textlink" href="#hub">${esc(ui('backMap'))}</a><a class="textlink" href="#team">${esc(ui('team'))} →</a></div></div>`;
     for(const link of document.querySelectorAll('#hub a[data-dest="collaboration"]')){
       curated(link);
       const label=link.querySelector('b');if(label)label.textContent=t(network.title);
