@@ -33,3 +33,6 @@ if(!alternate) return;
 document.documentElement.lang=l[16];
 })();
 
+
+// One localized booking link in the main navigation.
+(()=>{if(document.getElementById('bookingNavigationScript'))return;const s=document.createElement('script');s.id='bookingNavigationScript';s.src=new URL('assets/booking-navigation.js',document.currentScript.src).href;document.head.append(s)})();
