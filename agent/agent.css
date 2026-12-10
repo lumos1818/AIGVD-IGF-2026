@@ -1,0 +1,453 @@
+/* AIGVD · IGF 2026 展厅 Agent 面板
+   位置：#hub 右侧栏（原 DESTINATIONS 列表位置）。
+   深色玻璃卡片，沿用星图区域的配色与琥珀强调色。 */
+
+#hub .hub-layout {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 384px);
+}
+
+/* 原 .directory 的移动端两列排布是给链接列表用的，换成 Agent 后改回单列 */
+@media (max-width: 1000px) {
+  #hub .hub-layout { grid-template-columns: 1fr; }
+  #hub .directory { display: block; }
+}
+
+.agent {
+  --agent-bg: #0b141ccc;
+  --agent-line: #ffffff1f;
+  --agent-ink: #e8efed;
+  --agent-muted: #a8b8c4;
+  --agent-dim: #8494a1;
+  --agent-accent: #eec49b;
+  --agent-accent-ink: #281c19;
+  --agent-bubble: #16222e;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* 面板整体不超出视口：右侧栏 = Agent 面板 + FLIGHT LOG，
+     两者之和必须落在星图那一段的垂直空间里，超出部分由内部消息流滚动消化 */
+  max-height: min(60vh, 560px);
+  overflow: hidden;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--agent-line);
+  border-radius: 14px;
+  background: var(--agent-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--agent-ink);
+  font-size: 13px;
+  line-height: 1.75;
+  text-align: start;
+}
+
+.agent[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- 头部 */
+.agent-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.agent-head p {
+  margin: 0 0 4px;
+  color: var(--agent-muted);
+  font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .11em;
+}
+.agent-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -.01em; color: #f2f5f6; }
+.agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 9px;
+  border: 1px solid var(--agent-line);
+  border-radius: 999px;
+  color: var(--agent-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.agent-status i { width: 6px; height: 6px; border-radius: 50%; background: #7d8b96; }
+.agent-status[data-state="online"] i { background: #8fd6b4; }
+.agent-status[data-state="offline"] i { background: #e08f7a; }
+
+/* ---------------------------------------------------------------- 消息流 */
+.agent-log {
+  flex: 1 1 auto;
+  min-height: 150px;
+  max-height: 330px;
+  overflow-y: auto;
+  padding: 2px 2px 2px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #5a6b78 transparent;
+}
+.agent-msg { margin: 0 0 14px; max-width: 94%; }
+.agent-msg.user { margin-inline-start: auto; text-align: end; }
+.agent-msg small {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--agent-dim);
+  font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .1em;
+}
+.agent-msg p {
+  display: inline-block;
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 4px 13px 13px 13px;
+  background: var(--agent-bubble);
+  color: #dbe4e8;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agent-msg.user p {
+  border-radius: 13px 4px 13px 13px;
+  background: var(--agent-accent);
+  color: var(--agent-accent-ink);
+}
+.agent-msg.pending p { color: var(--agent-muted); }
+.agent-msg.error p { border: 1px solid #e08f7a55; color: #f1cdc2; background: #2a1a1c; }
+.agent-msg.refusal p { border: 1px dashed #8a8f9855; background: transparent; color: var(--agent-muted); }
+.agent-msg .agent-code {
+  display: block;
+  margin: 6px 0 0;
+  color: #8c8f96;
+  font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .06em;
+}
+
+/* 跳转按钮：Agent 建议的展项 */
+.agent-goto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: 1px solid #eec49b66;
+  border-radius: 999px;
+  background: #eec49b1a;
+  color: var(--agent-accent);
+  font-size: 12px;
+  transition: background .18s ease, border-color .18s ease;
+}
+.agent-goto:hover, .agent-goto:focus-visible { background: #eec49b33; border-color: var(--agent-accent); }
+
+.agent-sources {
+  margin: 7px 0 0 3px;
+  color: var(--agent-dim);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* 建议 chips */
+.agent-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 3px; }
+.agent-chips button {
+  padding: 6px 10px;
+  border: 1px solid #eec49b55;
+  border-radius: 999px;
+  background: #131e2bcc;
+  color: #e2c6a6;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: start;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+.agent-chips button:hover:not(:disabled),
+.agent-chips button:focus-visible { border-color: var(--agent-accent); color: #f6dcbd; background: #2a2426; }
+.agent-chips button:disabled { opacity: .42; cursor: default; }
+
+/* ---------------------------------------------------------------- 离线兜底 */
+.agent-offline {
+  margin: 0 0 14px;
+  padding: 11px 12px;
+  border: 1px solid #e08f7a44;
+  border-radius: 10px;
+  background: #1d1518cc;
+  color: #e9d3cc;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.agent-offline b { display: block; margin-bottom: 4px; color: #f3ded7; font-weight: 600; }
+.agent-offline ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.agent-offline li { border-top: 1px solid #ffffff14; }
+/* 离线兜底链接：页面里残留的 `#hub .directory a{display:grid;grid-template-columns:34px 1fr 12px}`
+   是给已删除的 DESTINATIONS 列表用的，会把这里的链接挤成 34px 窄列，
+   所以选择器要压过它（1,2,1 > 1,1,1），不依赖样式表先后顺序。 */
+#hub .agent .agent-offline a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  color: #eef1f3;
+  font-size: 12px;
+  line-height: 1.6;
+}
+#hub .agent .agent-offline a span:first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+#hub .agent .agent-offline a span:last-child { flex: 0 0 auto; color: var(--agent-dim); font-size: 10px; }
+#hub .agent .agent-offline a:hover,
+#hub .agent .agent-offline a:focus-visible { color: var(--agent-accent); background: none; }
+
+/* ---------------------------------------------------------------- 输入 */
+.agent-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #e6eaf622;
+  border-radius: 12px;
+  background: #101a26;
+}
+.agent-form:focus-within { border-color: #e6ac76; }
+.agent-form.is-listening {
+  border-color: #f2ad62e6;
+  box-shadow: 0 0 0 3px #f2ad6214, 0 0 22px #e797571f;
+}
+.agent-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #f4f6f8;
+  font: inherit;
+  font-size: 13px;
+}
+.agent-form input::placeholder { color: #7d8996; }
+.agent-form input:disabled { color: #6b7783; }
+.agent-form button {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  font-size: 17px;
+  line-height: 1;
+}
+.agent-form .agent-send { background: var(--agent-accent); color: var(--agent-accent-ink); }
+.agent-form .agent-send:disabled { opacity: .45; cursor: default; }
+.agent-form .agent-mic {
+  border: 1px solid #cfdcff29;
+  background: #ffffff0a;
+  color: #aab6c4;
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+}
+.agent-form .agent-mic:hover:not(:disabled) { color: #f1c091; border-color: #f2ad6280; }
+.agent-form .agent-mic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.agent-form .agent-mic.is-listening {
+  color: var(--agent-accent-ink);
+  border-color: var(--agent-accent);
+  background: var(--agent-accent);
+  animation: agent-pulse 1.35s ease-in-out infinite;
+}
+.agent-form .agent-mic:disabled { color: #667286; background: #ffffff06; cursor: not-allowed; }
+@keyframes agent-pulse { 50% { opacity: .72; } }
+
+.agent-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.agent-tts {
+  padding: 4px 9px;
+  border: 1px solid var(--agent-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--agent-muted);
+  font-size: 10px;
+}
+.agent-tts[aria-pressed="true"] { border-color: #eec49b80; color: var(--agent-accent); }
+.agent-tts:disabled { opacity: .45; cursor: not-allowed; }
+
+.agent-note { margin: 0; color: var(--agent-dim); font-size: 10px; line-height: 1.55; }
+.agent-state { margin: 0; color: var(--agent-muted); font-size: 10px; line-height: 1.55; min-height: 1.55em; }
+.agent-state[data-tone="error"] { color: #f0b8a8; }
+
+.agent-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .agent { padding: 14px 13px 12px; max-height: none; }
+  .agent-log { max-height: 360px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-form .agent-mic.is-listening { animation: none; }
+  .agent-goto, .agent-chips button, .agent-form .agent-mic { transition: none; }
+}
+
+/* ------------------------------------------------- 目录末尾入口 + 对话抽屉 */
+/* 入口位于展项目录下方，对话面板覆盖显示。 */
+#hub .space-frame { position: relative; }
+
+/* 入口替代原 FLIGHT LOG，固定挂在右侧栏底部。 */
+.agent-dock {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #31424b;
+}
+
+.agent-launcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 12px;
+  border: 1px solid #eec49b55;
+  border-radius: 10px;
+  background: #16232d;
+  color: var(--agent-ink, #e8efed);
+  font: 600 13px/1.3 inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease;
+}
+
+.agent-launcher:hover,
+.agent-launcher:focus-visible {
+  border-color: #eec49b;
+  background: #1b2b36;
+}
+
+.agent-launcher-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.agent-launcher-sub {
+  color: #a8b8c4;
+  font: 9px/1.2 ui-monospace, monospace;
+  letter-spacing: .14em;
+}
+
+.agent-launcher[hidden] { display: none; }
+
+.agent-launcher-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, #9fd8c9, #6fa8a0, #c4d7ae, #9fd8c9);
+  animation: agent-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes agent-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 #9fd8c961; }
+  50% { box-shadow: 0 0 0 9px #9fd8c900; }
+}
+
+/* 呼吸环：持续胀缩，不会长时间消失在透明态 */
+.agent-launcher-halo {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border: 1px solid #9fd8c9aa;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: agent-halo 2.6s ease-in-out infinite;
+}
+
+@keyframes agent-halo {
+  0%, 100% { transform: scale(1); opacity: .55; }
+  50% { transform: scale(1.22); opacity: .16; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-launcher-halo { animation: none; opacity: .35; }
+}
+
+.agent-dock .agent {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  width: min(392px, calc(100vw - 44px));
+  height: min(580px, calc(100vh - 44px));
+  max-height: none;
+  padding: 18px 18px 14px;
+  border-radius: 14px;
+  background: #0b141cf7;
+  box-shadow: 0 24px 60px #00000080;
+  z-index: 120;
+  animation: agent-slide .2s ease-out;
+}
+
+/* 抽屉里消息区吃满剩余高度，避免底部大片空白 */
+.agent-dock .agent-log { max-height: none; }
+
+@keyframes agent-slide {
+  from { transform: translateY(12px); opacity: .4; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (max-width: 640px) {
+  .agent-dock .agent {
+    right: 16px;
+    bottom: 16px;
+    width: calc(100vw - 32px);
+    height: min(78vh, 580px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-dock .agent { animation: none; }
+}
+
+.agent-close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--agent-muted);
+  font: 12px/1 ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.agent-close:hover {
+  background: #ffffff0f;
+  color: #f6dcbd;
+}
+
+.agent-close:focus-visible {
+  outline: 1px solid var(--agent-accent);
+  outline-offset: 2px;
+  color: #f6dcbd;
+}
+
+#hub #agentMount { min-width:0; }
+#hub #agentMount .agent-launcher { margin-block:12px; }
+#hub #agentMount .agent-head { flex-wrap:wrap; }
+#hub #agentMount .agent-head>div { flex:1 1 130px; }
+#hub #agentMount .agent-status { white-space:normal; }
+#hub #agentMount .agent-tools { flex-wrap:wrap; }
+#hub #agentMount .agent-msg { max-width:100%; }
+[dir="rtl"] .agent-launcher-halo {left:auto;right:9px}
+[dir="rtl"] .agent-dock .agent {right:auto;left:22px}
+@media(max-width:640px){[dir="rtl"] .agent-dock .agent {left:16px}}
+
+/* Keep the guide after the complete destination list, as in the reference. */
+#hub .directory > #flightInfo { display:none; }
+#hub .directory > #agentMount { grid-column:1/-1; }
+#hub #agentMount .agent-launcher { margin-block:0; min-height:74px; padding:16px 14px; font-family:inherit; font-size:16px; font-weight:500; }
+#hub #agentMount .agent-launcher-avatar { flex:0 0 28px; width:28px; height:28px; }
+#hub #agentMount .agent-launcher-label { line-height:1.4; }
+#hub #agentMount .agent-launcher-sub { line-height:1.5; }
+#hub #agentMount .agent-launcher-halo { inset-inline-start:12px; inset-inline-end:auto; }
+#hub #agentMount .agent-dock { margin-top:16px; padding-top:16px; }
+@media(prefers-reduced-motion:reduce){#hub #agentMount .agent-launcher-avatar{animation:none}}
