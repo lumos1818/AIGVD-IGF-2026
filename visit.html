@@ -122,7 +122,35 @@ html[dir=rtl] #booking .booking-hall-head h1{letter-spacing:0!important}
 @media(max-width:1120px){header.top .top-inner{flex-wrap:wrap;height:auto;min-height:84px;padding-block:8px;gap:8px 16px}header.top .nav{flex:1 1 480px;flex-wrap:wrap;justify-content:center;gap:4px 16px}header.top .nav a{padding:8px 0}header.top .nav a.active:after{bottom:2px}}
 @media(max-width:720px){header.top .top-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px}header.top .nav{justify-content:space-between;gap:4px 12px}header.top .nav a{font-size:11px;padding:7px 0}header.top .language-link{position:static;max-width:130px}#booking .booking-hall-head{display:block;padding:4px 0 20px;margin-bottom:20px}#booking .booking-hall-head h1{font-size:36px;margin-bottom:10px}#booking .booking-hall-head .visit-lead{max-width:none;font-size:14px}#booking .visit-layout{display:block}#booking .visit-intro{padding:0}#booking .visit-card{padding:20px}#booking .visit-meta{margin:0 0 17px}}
 @media(max-width:390px){#booking .visit-card{padding:15px}}
-</style></head><body>
+</style><style id="aigvd-shared-transition">
+/* AIGVD — shared, same-origin page transitions (booking + exhibition). */
+@view-transition { navigation: auto; }
+header.top { view-transition-name: aigvd-header; }
+::view-transition-group(root) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(.22,.61,.36,1);
+}
+::view-transition-old(root) { animation: 220ms ease-out both aigvd-page-out; }
+::view-transition-new(root) { animation: 300ms cubic-bezier(.22,.61,.36,1) both aigvd-page-in; }
+::view-transition-group(aigvd-header) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(.22,.61,.36,1);
+  z-index: 2;
+}
+::view-transition-old(aigvd-header), ::view-transition-new(aigvd-header) { animation-duration: 180ms; }
+@keyframes aigvd-page-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes aigvd-page-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+/* Match the existing exhibition's entrance on browsers without cross-document transitions. */
+#booking.page { animation: enter .42s ease-out; }
+/* Avoid playing the ordinary section animation on top of a native page transition. */
+html:active-view-transition .page, html:active-view-transition .fade { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  #booking.page { animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+</style>
+</head><body>
 <!-- GitHub Pages: set the public Formspree form endpoint in this configuration. No private API keys. -->
 <script id="aigvd-booking-config">
 window.AIGVD_BOOKING_CONFIG = {formEndpoint: "https://formspree.io/f/xnpvjlpk"};
