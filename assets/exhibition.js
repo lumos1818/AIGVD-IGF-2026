@@ -75,6 +75,11 @@
   const crest=s=>{const f=crestFrames[s.id];const style=f?`width:${f[0]/f[3]*100}%;left:${-f[1]/f[3]*100}%;top:${-f[2]/f[3]*100}%;`:'';return `<span class="university-crest"><img src="../assets/universities/${esc(s.logo)}" alt="${esc(t(s.name))}" loading="lazy" style="${style}"></span>`;};
   const faculty = value => {
     let label=esc(value);
+    if(lang!=='zh'){
+      for(const [name,romanized] of [['仝牧','Mu Tong'],['刘欣然','Xinran Liu']]){
+        label=label.replaceAll(name,romanized);
+      }
+    }
     for(const [name,key] of [['王滔滔','wang-taotao'],['顾超','gu-chao']]){
       const person=data.collaborators[key];
       label=label.replace(name,`<a class="faculty-detail" href="#collaborator/${key}">${esc(t(person.name))} <span aria-hidden="true">↗</span></a>`);
