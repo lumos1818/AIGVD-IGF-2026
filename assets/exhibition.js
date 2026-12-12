@@ -6,12 +6,7 @@
   const t = value => value?.[lang] ?? value?.en ?? '';
   const ui = key => t(data.ui[key]);
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const icons = {
-    globe: '<circle cx="24" cy="24" r="17"/><ellipse cx="24" cy="24" rx="8" ry="17"/><path d="M7 24h34M11 14h26M11 34h26"/>',
-    orbit: '<circle cx="24" cy="24" r="5"/><ellipse cx="24" cy="24" rx="20" ry="9" transform="rotate(-35 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="9" transform="rotate(35 24 24)"/><path d="M24 3v5m0 32v5"/>',
-    press: '<path d="M11 7h26v34H11zM17 13h14v7H17zM17 26h14M17 31h14M17 36h9"/>'
-  };
-  const medal = item => `<div class="medallion ${item.tone==='silver'?'silver':''}" aria-hidden="true"><svg viewBox="0 0 48 48">${icons[item.icon]}</svg></div>`;
+  const medal = item => `<img class="medallion" src="../assets/recognition/silver-${esc(item.id)}.webp" alt="" width="192" height="192" loading="lazy" decoding="async">`;
   const crumb = (back, text, label) => `<div class="crumb"><a href="#${back}">${esc(text)}</a><strong>${esc(label)}</strong></div>`;
   const curated = element => { element.dataset.curated=''; element.lang=lang; if(lang==='ar')element.classList.add('curated-rtl'); };
   const navTeam=document.querySelector('.nav a[href="#team"]');
@@ -30,7 +25,7 @@
   gallery.className='recognition-gallery';
   gallery.id='recognitionGallery';
   curated(gallery);
-  gallery.innerHTML=`<div class="recognition-header"><h2>${esc(ui('recognition'))}</h2></div><div class="recognition-grid">${data.recognition.map(item => `<a class="recognition-card" href="#recognition/${item.id}">${medal(item)}<div><div class="recognition-type">${esc(ui(item.kind))}</div><h3>${esc(t(item.title))}</h3><p>${esc(t(item.short))}</p><div class="recognition-link"><span>${esc(ui('explore'))}</span><span aria-hidden="true">↗</span></div></div></a>`).join('')}</div>`;
+  gallery.innerHTML=`<div class="recognition-header"><h2>${esc(ui('recognition'))}</h2></div><div class="recognition-grid">${data.recognition.map(item => `<a class="recognition-card" href="#recognition/${item.id}">${medal(item)}<div><h3>${esc(t(item.title))}</h3><p>${esc(t(item.short))}</p><div class="recognition-link"><span>${esc(ui('explore'))}</span><span aria-hidden="true">↗</span></div></div></a>`).join('')}</div>`;
   const institute=document.querySelector('#institute > .wrap');
   institute.insertBefore(gallery,institute.querySelector('.hall-foot'));
   function missing(section, back, text) {
