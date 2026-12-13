@@ -36,3 +36,6 @@ document.documentElement.lang=l[16];
 
 // One localized booking link in the main navigation.
 (()=>{if(document.getElementById('bookingNavigationScript'))return;const s=document.createElement('script');s.id='bookingNavigationScript';s.src=new URL('assets/booking-navigation.js',document.currentScript.src).href;document.head.append(s)})();
+
+// Load the localized video card only on the exhibition entry page.
+(()=>{if(!document.querySelector('#intro .celestial-hero'))return;const s=document.createElement('script');s.src=new URL('assets/edge-video.js?v=1',document.currentScript.src).href;document.head.append(s)})();
