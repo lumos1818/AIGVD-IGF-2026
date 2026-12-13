@@ -23,7 +23,9 @@
   #igf-edge-video:hover{transform:translateY(-2px);border-color:#cec3ef}
   #igf-edge-video:focus-visible,#igf-edge-dialog :focus-visible{outline:2px solid #ba9cf7;outline-offset:3px}
   .igf-edge-cover{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#101020}
-  .igf-edge-cover svg{display:block;width:100%;height:100%}
+  .igf-edge-cover img{display:block;width:100%;height:100%;object-fit:cover}
+  .igf-edge-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;display:grid;place-items:center;width:48px;height:48px;border:1px solid #f4f0ff;border-radius:50%;background:#12101b9e;color:#fff}
+  .igf-edge-play svg{width:18px;height:18px;margin-left:2px}
   .igf-edge-caption{display:block;padding:12px 12px 13px;line-height:1.4;font-size:clamp(13px,1.25vw,16px);border-top:1px solid #ada1ce40}
   #igf-edge-dialog{width:min(880px,calc(100% - 28px));max-width:none;box-sizing:border-box;max-height:calc(100dvh - 24px);margin:auto;padding:12px 14px 14px;border:1px solid #81729b;border-radius:14px;color:#f3f0ff;background:#141426;overflow:auto}
   #igf-edge-dialog::backdrop{background:#080710d9}
@@ -47,7 +49,12 @@
   button.setAttribute('aria-haspopup','dialog');
   button.setAttribute('aria-controls','igf-edge-dialog');
   const cover=document.createElement('span');cover.className='igf-edge-cover';cover.setAttribute('aria-hidden','true');
-  cover.innerHTML='<svg viewBox="0 0 480 270" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="igf-night" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#0e1022"/><stop offset="1" stop-color="#2b2545"/></linearGradient><linearGradient id="igf-horizon" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#9e8dc7"/><stop offset=".2" stop-color="#514670"/><stop offset="1" stop-color="#171829"/></linearGradient></defs><path fill="url(#igf-night)" d="M0 0h480v270H0z"/><g fill="#ded6f5" opacity=".67"><circle cx="43" cy="44" r="1"/><circle cx="109" cy="70" r=".8"/><circle cx="158" cy="40" r="1.1"/><circle cx="335" cy="61" r="1"/><circle cx="410" cy="94" r="1.1"/><circle cx="379" cy="34" r=".8"/><circle cx="450" cy="49" r="1"/></g><ellipse cx="320" cy="337" rx="394" ry="159" transform="rotate(-14 320 337)" fill="url(#igf-horizon)" stroke="#b4a6df" stroke-width="1.4"/><circle cx="240" cy="135" r="32" fill="#111126" fill-opacity=".7" stroke="#efecff" stroke-width="1.5"/><path d="M232 123V147L252 135Z" fill="#f5f2ff"/></svg>';
+  const still=document.createElement('img');
+  still.alt='';still.width=320;still.height=180;still.decoding='async';
+  still.src=new URL('aigvd-film-frame-92.webp',document.currentScript.src).href;
+  const icon=document.createElement('span');icon.className='igf-edge-play';
+  icon.innerHTML='<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" focusable="false"><path fill="currentColor" d="M5 2v16l13-8Z"/></svg>';
+  cover.append(still,icon);
   const caption=document.createElement('span');caption.className='igf-edge-caption';caption.textContent=label;
   button.append(cover,caption);layout.append(button);
   const dialog=document.createElement('dialog');
